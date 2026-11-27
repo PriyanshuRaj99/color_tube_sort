@@ -1,0 +1,30 @@
+name: color_tube_sort
+description: Color Tube Sort HTML5 Canvas game wrapped with Unity Ads for Android APK.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  webview_flutter: ^4.14.1
+  unity_ads_plugin: ^0.6.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_launcher_icons: ^0.14.4
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/color_tube_sort.html
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/icon/app_icon.png"
+  adaptive_icon_background: "#0B1020"
+  adaptive_icon_foreground: "assets/icon/app_icon.png"

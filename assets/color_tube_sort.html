@@ -1,0 +1,1619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Color Tube Sort</title>
+  <style>
+    :root {
+      --bg: #070b16;
+      --phone-bg: linear-gradient(180deg, #111936 0%, #090e1f 65%, #070a15 100%);
+      --panel: rgba(17, 25, 48, 0.92);
+      --border: rgba(148, 163, 184, 0.22);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --amber: #fbbf24;
+      --green: #34d399;
+      --pink: #f472b6;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #040710;
+      color: var(--text);
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .phone-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      max-width: 440px;
+      max-height: 920px;
+      background: var(--phone-bg);
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      padding: 10px 10px 12px;
+      gap: 8px;
+      position: relative;
+    }
+
+    .top-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 8px 10px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+
+    .hud-pills {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 9px;
+      border-radius: 10px;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      font-size: 12px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pill.level { color: var(--cyan); }
+    .pill.coins { color: var(--amber); }
+    .pill.moves { color: var(--text); }
+
+    .hud-icons {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.15s ease;
+    }
+
+    .icon-btn:active { transform: scale(0.92); }
+    .icon-btn.muted { opacity: 0.55; }
+
+    .stage-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 320px;
+      border-radius: 18px;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      background: radial-gradient(circle at 50% 42%, rgba(30, 41, 59, 0.42), rgba(6, 10, 22, 0.88));
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    .toast-banner {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      pointer-events: none;
+      z-index: 4;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+    }
+
+    .toast-banner.visible {
+      opacity: 1;
+    }
+
+    .booster-dock {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+      padding: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+    }
+
+    .booster-btn {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 9px 4px;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      background: rgba(30, 41, 59, 0.92);
+      color: var(--text);
+      cursor: pointer;
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .booster-btn:active { transform: scale(0.94); }
+    .booster-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .booster-btn.ad-gold {
+      background: linear-gradient(135deg, #f59e0b, #fbbf24);
+      color: #1f1202;
+      border-color: rgba(253, 224, 71, 0.6);
+    }
+
+    .booster-icon { font-size: 16px; line-height: 1; }
+    .booster-label { font-size: 10px; font-weight: 800; letter-spacing: 0.02em; }
+
+    .booster-badge {
+      position: absolute;
+      top: -5px;
+      right: -4px;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--cyan);
+      color: #041221;
+      font-size: 10px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+    }
+
+    .booster-btn.ad-gold .booster-badge {
+      background: #0f172a;
+      color: var(--amber);
+    }
+
+    /* Home Page & Win Overlays */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(6, 9, 19, 0.88);
+      backdrop-filter: blur(8px);
+      z-index: 20;
+    }
+
+    .overlay.hidden { display: none; }
+
+    .home-screen {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 28px 22px 26px;
+      background: linear-gradient(180deg, #131d3b 0%, #090e1f 75%, #070a15 100%);
+      z-index: 30;
+      text-align: center;
+    }
+
+    .home-screen.hidden { display: none; }
+
+    .home-top {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .home-hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-tubes {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .logo-tube {
+      width: 26px;
+      height: 76px;
+      border-radius: 4px 4px 14px 14px;
+      border: 2px solid rgba(226, 232, 240, 0.65);
+      background: rgba(15, 23, 42, 0.55);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column-reverse;
+      padding: 2px;
+      gap: 2px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    .logo-tube:nth-child(2) { height: 88px; transform: translateY(-6px); }
+    .logo-seg { width: 100%; height: 22%; border-radius: 2px; }
+
+    .home-title {
+      margin: 0;
+      font-size: 30px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #38bdf8, #f472b6, #fbbf24);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .home-sub {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+      max-width: 260px;
+      line-height: 1.5;
+    }
+
+    .home-actions {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .play-big-btn {
+      width: 100%;
+      padding: 16px 20px;
+      border-radius: 16px;
+      border: none;
+      background: linear-gradient(135deg, #0ea5e9, #38bdf8);
+      color: #041221;
+      font-size: 17px;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      box-shadow: 0 10px 28px rgba(56, 189, 248, 0.35);
+      transition: transform 0.1s ease;
+    }
+
+    .play-big-btn:active { transform: scale(0.97); }
+
+    .card {
+      width: 100%;
+      max-width: 330px;
+      background: #121a30;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px 18px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    }
+
+    .card h2 { margin: 0 0 6px; font-size: 22px; }
+    .card p { margin: 0 0 14px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+    .reward-chip {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.16);
+      color: var(--amber);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      font-size: 12px;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+
+    .bonus-chip {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(52, 211, 153, 0.16);
+      color: var(--green);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      font-size: 11px;
+      font-weight: 800;
+      margin: 0 4px 14px;
+    }
+
+    .bonus-chip.hidden { display: none; }
+
+    .btn-primary {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, #0ea5e9, #38bdf8);
+      color: #041221;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      width: 100%;
+      margin-top: 8px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(30, 41, 59, 0.95);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="phone-shell">
+    <!-- Home Page Screen -->
+    <section id="homeScreen" class="home-screen">
+      <div class="home-top">
+        <div class="pill coins">&#9733; <span id="homeCoinsVal">50</span></div>
+        <button id="homeMuteBtn" class="icon-btn" type="button" title="Toggle Sound">&#128266;</button>
+      </div>
+
+      <div class="home-hero">
+        <div class="logo-tubes" aria-hidden="true">
+          <div class="logo-tube">
+            <div class="logo-seg" style="background:#0ea5e9"></div>
+            <div class="logo-seg" style="background:#0ea5e9"></div>
+            <div class="logo-seg" style="background:#ec4899"></div>
+          </div>
+          <div class="logo-tube">
+            <div class="logo-seg" style="background:#f59e0b"></div>
+            <div class="logo-seg" style="background:#f59e0b"></div>
+            <div class="logo-seg" style="background:#10b981"></div>
+            <div class="logo-seg" style="background:#38bdf8"></div>
+          </div>
+          <div class="logo-tube">
+            <div class="logo-seg" style="background:#ec4899"></div>
+            <div class="logo-seg" style="background:#10b981"></div>
+            <div class="logo-seg" style="background:#8b5cf6"></div>
+          </div>
+        </div>
+        <h1 class="home-title">Color Tube Sort</h1>
+        <p class="home-sub">Pour matching liquids, unlock mystery layers, and solve every glass tube.</p>
+      </div>
+
+      <div class="home-actions">
+        <button id="homePlayBtn" class="play-big-btn" type="button">Play Level 1</button>
+      </div>
+    </section>
+
+    <!-- Top Mobile HUD -->
+    <header class="top-hud">
+      <div class="hud-pills">
+        <button id="homeBtn" class="icon-btn" type="button" title="Home">&#8962;</button>
+        <div class="pill level">Lv <span id="levelVal">1</span></div>
+        <div class="pill coins">&#9733; <span id="coinsVal">50</span></div>
+        <div class="pill moves">Moves <span id="movesVal">0</span></div>
+      </div>
+      <div class="hud-icons">
+        <button id="muteBtn" class="icon-btn" type="button" title="Toggle Sound">&#128266;</button>
+        <button id="restartBtn" class="icon-btn" type="button" title="Restart Level">&#8635;</button>
+      </div>
+    </header>
+
+    <!-- Portrait Game Stage -->
+    <main id="stageWrap" class="stage-wrap">
+      <div id="adStatus" class="toast-banner"></div>
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- Level Complete Overlay -->
+      <div id="winOverlay" class="overlay hidden">
+        <div class="card">
+          <h2>Level Complete!</h2>
+          <p id="winSummary">Sorted in 0 moves.</p>
+          <div>
+            <span id="winCoinsChip" class="reward-chip">+25 Coins</span>
+            <span id="winBonusChip" class="bonus-chip hidden">+1 Booster!</span>
+          </div>
+          <button id="nextLevelBtn" class="btn-primary" type="button">Next Level</button>
+          <button id="doubleRewardBtn" class="btn-secondary" type="button">Watch Ad for 2x Coins (+50)</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Mobile Thumb-Friendly Booster Dock -->
+    <footer class="booster-dock">
+      <button id="undoBtn" class="booster-btn" type="button">
+        <span id="undoBadge" class="booster-badge">1</span>
+        <span class="booster-icon">&#8617;</span>
+        <span class="booster-label">Undo</span>
+      </button>
+      <button id="hintBtn" class="booster-btn" type="button">
+        <span id="hintBadge" class="booster-badge">AD</span>
+        <span class="booster-icon">&#128161;</span>
+        <span class="booster-label">Hint</span>
+      </button>
+      <button id="shuffleBtn" class="booster-btn" type="button">
+        <span id="shuffleBadge" class="booster-badge">AD</span>
+        <span class="booster-icon">&#128256;</span>
+        <span class="booster-label">Shuffle</span>
+      </button>
+      <button id="extraTubeBtn" class="booster-btn ad-gold" type="button">
+        <span class="booster-badge">AD</span>
+        <span class="booster-icon">+&#129514;</span>
+        <span class="booster-label">+1 Tube</span>
+      </button>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* =====================================================================
+         1. CLEAN AD HOOK (Ready to wire with Unity Ads APK later)
+         ===================================================================== */
+      let pendingAdCallback = null;
+
+      window.onUnityAdComplete = (completed) => {
+        if (typeof pendingAdCallback === "function") {
+          const cb = pendingAdCallback;
+          pendingAdCallback = null;
+          cb(Boolean(completed));
+        }
+      };
+
+      function triggerAd(type, onDone) {
+        if (window.UnityAdsBridge && typeof window.UnityAdsBridge.postMessage === "function") {
+          pendingAdCallback = onDone;
+          window.UnityAdsBridge.postMessage(JSON.stringify({ type }));
+        } else {
+          // Clean pass-through until Unity Ads APK wrapper is connected
+          onDone(true);
+        }
+      }
+
+      /* =====================================================================
+         2. AUTO-FADE TOAST NOTIFICATION (3 SECONDS)
+         ===================================================================== */
+      let toastTimer = null;
+      function setStatus(text) {
+        const el = document.getElementById("adStatus");
+        if (!el) return;
+        el.textContent = text;
+        el.classList.add("visible");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.remove("visible");
+        }, 3000);
+      }
+
+      /* =====================================================================
+         3. WEB AUDIO SYNTHESIZER (LIQUID POUR, BUBBLES & VICTORY)
+         ===================================================================== */
+      const Sound = (() => {
+        let ctx = null;
+        let muted = false;
+
+        function unlock() {
+          if (!ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) ctx = new AC();
+          }
+          if (ctx && ctx.state === "suspended") ctx.resume().catch(() => {});
+        }
+
+        function tone(freq, dur, type = "sine", vol = 0.06, slideTo = null) {
+          if (muted) return;
+          unlock();
+          if (!ctx) return;
+          const t = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, t);
+          if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+          gain.gain.setValueAtTime(vol, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + dur);
+        }
+
+        return {
+          unlock,
+          isMuted: () => muted,
+          toggleMute: () => {
+            muted = !muted;
+            return muted;
+          },
+          select: () => tone(460, 0.06, "sine", 0.04, 580),
+          pour: () => {
+            tone(260, 0.32, "sine", 0.06, 480);
+            setTimeout(() => tone(360, 0.28, "triangle", 0.04, 620), 180);
+          },
+          invalid: () => tone(150, 0.12, "sawtooth", 0.04, 110),
+          hint: () => tone(660, 0.14, "sine", 0.05, 880),
+          tubeDone: () => {
+            tone(523, 0.1, "sine", 0.06, 659);
+            setTimeout(() => tone(784, 0.16, "sine", 0.06, 1046), 80);
+          },
+          win: () => {
+            [523, 659, 784, 1046].forEach((f, idx) => {
+              setTimeout(() => tone(f, 0.16, "triangle", 0.07), idx * 90);
+            });
+          }
+        };
+      })();
+
+      /* =====================================================================
+         4. GAME STATE, BOOSTERS ECONOMY & LEVEL GENERATOR
+         - Every match guarantees minimum 1 Undo.
+         - Hint & Shuffle start at 0; earned occasionally on wins or via ads.
+         ===================================================================== */
+      const PALETTE = [
+        { base: "#0ea5e9", light: "#7dd3fc", dark: "#0369a1" },
+        { base: "#ec4899", light: "#f9a8d4", dark: "#9d174d" },
+        { base: "#f59e0b", light: "#fde68a", dark: "#b45309" },
+        { base: "#10b981", light: "#6ee7b7", dark: "#047857" },
+        { base: "#8b5cf6", light: "#c4b5fd", dark: "#5b21b6" },
+        { base: "#f43f5e", light: "#fda4af", dark: "#be123c" },
+        { base: "#3b82f6", light: "#93c5fd", dark: "#1d4ed8" },
+        { base: "#f97316", light: "#fdba74", dark: "#c2410c" },
+        { base: "#14b8a6", light: "#5eead4", dark: "#0f766e" },
+        { base: "#eab308", light: "#fef08a", dark: "#a16207" },
+        { base: "#d946ef", light: "#f0abfc", dark: "#86198f" },
+        { base: "#84cc16", light: "#bef264", dark: "#4d7c0f" }
+      ];
+
+      let CAPACITY = 4;
+      const STORAGE_KEY = "color_tube_sort_save_v3";
+
+      const stageWrap = document.getElementById("stageWrap");
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+
+      const homeScreen = document.getElementById("homeScreen");
+      const homePlayBtn = document.getElementById("homePlayBtn");
+      const homeCoinsVal = document.getElementById("homeCoinsVal");
+      const homeMuteBtn = document.getElementById("homeMuteBtn");
+      const homeBtn = document.getElementById("homeBtn");
+
+      const levelVal = document.getElementById("levelVal");
+      const coinsVal = document.getElementById("coinsVal");
+      const movesVal = document.getElementById("movesVal");
+      const undoBtn = document.getElementById("undoBtn");
+      const hintBtn = document.getElementById("hintBtn");
+      const shuffleBtn = document.getElementById("shuffleBtn");
+      const restartBtn = document.getElementById("restartBtn");
+      const muteBtn = document.getElementById("muteBtn");
+      const extraTubeBtn = document.getElementById("extraTubeBtn");
+      const undoBadge = document.getElementById("undoBadge");
+      const hintBadge = document.getElementById("hintBadge");
+      const shuffleBadge = document.getElementById("shuffleBadge");
+
+      const winOverlay = document.getElementById("winOverlay");
+      const winSummary = document.getElementById("winSummary");
+      const winCoinsChip = document.getElementById("winCoinsChip");
+      const winBonusChip = document.getElementById("winBonusChip");
+      const nextLevelBtn = document.getElementById("nextLevelBtn");
+      const doubleRewardBtn = document.getElementById("doubleRewardBtn");
+
+      let width = 380;
+      let height = 560;
+      let dpr = 1;
+
+      const game = {
+        screen: "home", // home | play
+        level: 1,
+        coins: 50,
+        moves: 0,
+        boosters: { undo: 1, hint: 0, shuffle: 0 },
+        tubes: [],
+        initialTubes: [],
+        history: [],
+        selected: -1,
+        hintPair: null,
+        usedExtraTube: false,
+        won: false,
+        doubledWin: false,
+        tubeRects: [],
+        particles: [],
+        bubbles: [],
+        anim: null
+      };
+
+      function loadSave() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const data = JSON.parse(raw);
+          if (data.level >= 1) game.level = data.level;
+          if (typeof data.coins === "number") game.coins = data.coins;
+          if (data.boosters) {
+            game.boosters.undo = Math.max(1, data.boosters.undo ?? 1);
+            game.boosters.hint = data.boosters.hint ?? 0;
+            game.boosters.shuffle = data.boosters.shuffle ?? 0;
+          }
+          if (Array.isArray(data.tubes) && data.tubes.length > 0) {
+            CAPACITY = data.capacity || 4;
+            game.tubes = data.tubes;
+            game.initialTubes = Array.isArray(data.initialTubes) ? data.initialTubes : cloneTubes(data.tubes);
+            game.moves = data.moves || 0;
+            game.usedExtraTube = Boolean(data.usedExtraTube);
+          }
+        } catch (_) {}
+      }
+
+      function persistSave() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            level: game.level,
+            coins: game.coins,
+            boosters: game.boosters,
+            capacity: CAPACITY,
+            tubes: game.tubes,
+            initialTubes: game.initialTubes,
+            moves: game.moves,
+            usedExtraTube: game.usedExtraTube
+          }));
+        } catch (_) {}
+      }
+
+      loadSave();
+
+      function generateLevel(levelNum) {
+        CAPACITY = levelNum >= 16 && levelNum % 3 === 0 ? 5 : 4;
+        const colorCount = Math.min(PALETTE.length, 3 + Math.floor((levelNum - 1) / 2));
+        const emptyCount = 2;
+        const mysteryFreq = levelNum >= 12 ? 3 : 4;
+        const isMysteryLevel = levelNum % mysteryFreq === 0;
+        const hiddenDepth = levelNum >= 20 ? 3 : 2;
+
+        const pool = [];
+        for (let c = 0; c < colorCount; c++) {
+          for (let k = 0; k < CAPACITY; k++) pool.push(c);
+        }
+
+        for (let i = pool.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+
+        const tubes = [];
+        for (let t = 0; t < colorCount; t++) {
+          const slice = pool.slice(t * CAPACITY, (t + 1) * CAPACITY);
+          tubes.push(slice.map((color, idx) => ({
+            color,
+            hidden: isMysteryLevel && idx < hiddenDepth
+          })));
+        }
+        for (let e = 0; e < emptyCount; e++) {
+          tubes.push([]);
+        }
+
+        if (tubes.some((t) => isTubeComplete(t))) {
+          return generateLevel(levelNum);
+        }
+        return tubes;
+      }
+
+      function cloneTubes(tubes) {
+        return tubes.map((t) => t.map((seg) => ({ ...seg })));
+      }
+
+      function isTubeComplete(tube) {
+        return tube.length === CAPACITY && tube.every((s) => !s.hidden && s.color === tube[0].color);
+      }
+
+      function isLevelWon() {
+        return game.tubes.every((t) => t.length === 0 || isTubeComplete(t));
+      }
+
+      function revealTop(tube) {
+        if (tube.length > 0 && tube[tube.length - 1].hidden) {
+          tube[tube.length - 1].hidden = false;
+        }
+      }
+
+      function canPour(fromIdx, toIdx) {
+        if (fromIdx === toIdx) return false;
+        const from = game.tubes[fromIdx];
+        const to = game.tubes[toIdx];
+        if (!from || !to || from.length === 0 || to.length >= CAPACITY) return false;
+        const topFrom = from[from.length - 1];
+        if (topFrom.hidden) return false;
+        if (to.length === 0) return true;
+        return topFrom.color === to[to.length - 1].color;
+      }
+
+      function startPourAnimation(fromIdx, toIdx) {
+        if (!canPour(fromIdx, toIdx)) {
+          Sound.invalid();
+          setStatus("Colors don't match or tube is full!");
+          return false;
+        }
+
+        game.hintPair = null;
+        game.history.push(cloneTubes(game.tubes));
+        const from = game.tubes[fromIdx];
+        const to = game.tubes[toIdx];
+        const colorIdx = from[from.length - 1].color;
+
+        let count = 0;
+        let idx = from.length - 1;
+        while (
+          idx >= 0 &&
+          !from[idx].hidden &&
+          from[idx].color === colorIdx &&
+          to.length + count < CAPACITY
+        ) {
+          count += 1;
+          idx -= 1;
+        }
+
+        for (let k = 0; k < count; k++) from.pop();
+        revealTop(from);
+
+        const fromRect = game.tubeRects[fromIdx];
+        const toRect = game.tubeRects[toIdx];
+        const dir = toRect.x >= fromRect.x ? 1 : -1;
+
+        // Slower, natural pour timing (1.15s total)
+        game.anim = {
+          fromIdx,
+          toIdx,
+          colorIdx,
+          count,
+          startX: fromRect.x,
+          startY: fromRect.y,
+          targetX: toRect.x - dir * (fromRect.w * 0.88),
+          targetY: toRect.y - fromRect.h * 0.52,
+          dir,
+          t: 0,
+          duration: 1.15,
+          splashTimer: 0
+        };
+
+        game.moves += 1;
+        Sound.pour();
+        syncHud();
+        return true;
+      }
+
+      function finalizePour() {
+        const a = game.anim;
+        if (!a) return;
+        const to = game.tubes[a.toIdx];
+        for (let k = 0; k < a.count; k++) {
+          to.push({ color: a.colorIdx, hidden: false });
+        }
+
+        const rect = game.tubeRects[a.toIdx];
+        const col = PALETTE[a.colorIdx];
+        if (rect && isTubeComplete(to)) {
+          Sound.tubeDone();
+          spawnParticles(rect.x + rect.w / 2, rect.y + 14, col.light, 24);
+          setStatus("Tube matched!");
+        }
+
+        game.anim = null;
+        persistSave();
+
+        if (isLevelWon()) {
+          game.won = true;
+          game.doubledWin = false;
+          const earned = 15 + Math.floor(Math.random() * 31); // random 15-45 coins
+          game.lastEarned = earned;
+          game.coins += earned;
+
+          // Always roll a random bonus reward on win
+          const roll = Math.random();
+          winBonusChip.classList.remove("hidden");
+          if (roll < 0.30) {
+            game.boosters.hint += 1;
+            winBonusChip.textContent = "+1 Hint Bonus!";
+          } else if (roll < 0.55) {
+            game.boosters.shuffle += 1;
+            winBonusChip.textContent = "+1 Shuffle Bonus!";
+          } else if (roll < 0.80) {
+            game.boosters.undo += 1;
+            winBonusChip.textContent = "+1 Undo Bonus!";
+          } else {
+            const extra = 10 + Math.floor(Math.random() * 16);
+            game.coins += extra;
+            winBonusChip.textContent = `+${extra} Lucky Coins!`;
+          }
+
+          persistSave();
+          Sound.win();
+          winSummary.textContent = `Level ${game.level} cleared in ${game.moves} moves!`;
+          winCoinsChip.textContent = `+${earned} Coins`;
+          doubleRewardBtn.textContent = `Watch Ad for 2x Coins (+${earned * 2})`;
+          doubleRewardBtn.disabled = false;
+          winOverlay.classList.remove("hidden");
+        }
+        syncHud();
+      }
+
+      function findBestHint() {
+        for (let i = 0; i < game.tubes.length; i++) {
+          if (isTubeComplete(game.tubes[i])) continue;
+          for (let j = 0; j < game.tubes.length; j++) {
+            if (i !== j && game.tubes[j].length > 0 && canPour(i, j)) {
+              return [i, j];
+            }
+          }
+        }
+        for (let i = 0; i < game.tubes.length; i++) {
+          const t = game.tubes[i];
+          const isUniform = t.length > 0 && t.every((s) => !s.hidden && s.color === t[0].color);
+          if (isUniform) continue;
+          for (let j = 0; j < game.tubes.length; j++) {
+            if (i !== j && game.tubes[j].length === 0 && canPour(i, j)) {
+              return [i, j];
+            }
+          }
+        }
+        return null;
+      }
+
+      function useHint() {
+        if (game.anim || game.won) return;
+        if (game.boosters.hint <= 0) {
+          triggerAd("reward", (ok) => {
+            if (ok) {
+              game.boosters.hint += 1;
+              persistSave();
+              syncHud();
+              setStatus("+1 Hint unlocked!");
+            }
+          });
+          return;
+        }
+        const pair = findBestHint();
+        if (!pair) {
+          setStatus("No smart moves — try Shuffle or +1 Tube!");
+          Sound.invalid();
+          return;
+        }
+        game.boosters.hint -= 1;
+        game.hintPair = pair;
+        persistSave();
+        Sound.hint();
+        setStatus("Hint: Pour glowing tube into target!");
+        syncHud();
+      }
+
+      function useShuffle() {
+        if (game.anim || game.won) return;
+        if (game.boosters.shuffle <= 0) {
+          triggerAd("reward", (ok) => {
+            if (ok) {
+              game.boosters.shuffle += 1;
+              persistSave();
+              syncHud();
+              setStatus("+1 Shuffle unlocked!");
+            }
+          });
+          return;
+        }
+
+        const incompleteIdx = [];
+        const pool = [];
+        game.tubes.forEach((t, i) => {
+          if (!isTubeComplete(t) && t.length > 0) {
+            incompleteIdx.push(i);
+            t.forEach((seg) => pool.push({ color: seg.color, hidden: false }));
+          }
+        });
+        if (incompleteIdx.length < 2) return;
+
+        for (let i = pool.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+
+        let ptr = 0;
+        for (const idx of incompleteIdx) {
+          const len = game.tubes[idx].length;
+          game.tubes[idx] = pool.slice(ptr, ptr + len);
+          ptr += len;
+        }
+
+        game.boosters.shuffle -= 1;
+        game.selected = -1;
+        game.hintPair = null;
+        persistSave();
+        Sound.pour();
+        setStatus("Tubes shuffled!");
+        syncHud();
+      }
+
+      function undoMove() {
+        if (game.anim || game.history.length === 0 || game.won) return;
+        if (game.boosters.undo <= 0) {
+          triggerAd("reward", (ok) => {
+            if (ok) {
+              game.boosters.undo += 1;
+              persistSave();
+              syncHud();
+              setStatus("+1 Undo unlocked!");
+            }
+          });
+          return;
+        }
+        game.boosters.undo -= 1;
+        game.tubes = game.history.pop();
+        game.moves = Math.max(0, game.moves - 1);
+        game.selected = -1;
+        game.hintPair = null;
+        persistSave();
+        Sound.select();
+        syncHud();
+      }
+
+      function spawnParticles(x, y, color, count) {
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const sp = 45 + Math.random() * 120;
+          game.particles.push({
+            x, y,
+            vx: Math.cos(ang) * sp,
+            vy: Math.sin(ang) * sp - 35,
+            r: 1.8 + Math.random() * 2.2,
+            life: 0.55 + Math.random() * 0.25,
+            maxLife: 0.8,
+            color
+          });
+        }
+      }
+
+      function initBubbles() {
+        game.bubbles = Array.from({ length: 30 }, () => ({
+          tubeIdx: Math.floor(Math.random() * Math.max(1, game.tubes.length)),
+          u: 0.2 + Math.random() * 0.6,
+          v: Math.random(),
+          r: 1.2 + Math.random() * 2,
+          speed: 0.25 + Math.random() * 0.45
+        }));
+      }
+
+      function loadLevel(levelNum) {
+        game.level = levelNum;
+        game.moves = 0;
+        game.selected = -1;
+        game.hintPair = null;
+        game.anim = null;
+        game.history = [];
+        game.usedExtraTube = false;
+        game.won = false;
+        // Guarantee minimum 1 Undo in every match
+        game.boosters.undo = Math.max(1, game.boosters.undo);
+        game.tubes = generateLevel(levelNum);
+        game.initialTubes = cloneTubes(game.tubes);
+        winOverlay.classList.add("hidden");
+        persistSave();
+        if (levelNum % 4 === 0) {
+          setStatus("Mystery Level! Uncover ? layers");
+        } else {
+          setStatus("Tap a tube to pour matching colors");
+        }
+        syncHud();
+        layoutTubes();
+        initBubbles();
+      }
+
+      function restartLevel() {
+        if (game.anim) return;
+        game.moves = 0;
+        game.selected = -1;
+        game.hintPair = null;
+        game.history = [];
+        game.won = false;
+        game.boosters.undo = Math.max(1, game.boosters.undo);
+        game.tubes = cloneTubes(game.initialTubes);
+        if (game.usedExtraTube) game.tubes.push([]);
+        winOverlay.classList.add("hidden");
+        persistSave();
+        setStatus("Level restarted");
+        syncHud();
+        layoutTubes();
+      }
+
+      function syncHud() {
+        levelVal.textContent = String(game.level);
+        coinsVal.textContent = String(game.coins);
+        homeCoinsVal.textContent = String(game.coins);
+        homePlayBtn.textContent = `Play Level ${game.level}`;
+        movesVal.textContent = String(game.moves);
+        undoBadge.textContent = game.boosters.undo > 0 ? String(game.boosters.undo) : "AD";
+        hintBadge.textContent = game.boosters.hint > 0 ? String(game.boosters.hint) : "AD";
+        shuffleBadge.textContent = game.boosters.shuffle > 0 ? String(game.boosters.shuffle) : "AD";
+        undoBtn.disabled = game.history.length === 0 || game.won || Boolean(game.anim);
+        extraTubeBtn.disabled = game.usedExtraTube || game.won || Boolean(game.anim);
+      }
+
+      function showHome() {
+        game.screen = "home";
+        homeScreen.classList.remove("hidden");
+        syncHud();
+      }
+
+      function enterGame() {
+        Sound.unlock();
+        game.screen = "play";
+        homeScreen.classList.add("hidden");
+        resizeCanvas();
+        if (game.tubes.length === 0) loadLevel(game.level);
+      }
+
+      /* =====================================================================
+         5. PORTRAIT LAYOUT & GRAVITY-PHYSICS POUR RENDERER
+         ===================================================================== */
+      function layoutTubes() {
+        const n = game.tubes.length;
+        const rows = n <= 4 ? 1 : n <= 8 ? 2 : 3;
+        const perRow = Math.ceil(n / rows);
+
+        const maxTubeW = Math.min(58, Math.floor((width - 36) / (perRow * 1.46)));
+        const tubeW = Math.max(36, maxTubeW);
+        const tubeH = Math.min(176, Math.floor((height - 76) / (rows * 1.32)));
+        const gapX = Math.max(10, Math.floor((width - perRow * tubeW) / (perRow + 1)));
+
+        game.tubeRects = [];
+        let idx = 0;
+        for (let r = 0; r < rows; r++) {
+          const countInRow = r < rows - 1 ? perRow : n - perRow * (rows - 1);
+          const rowTotalW = countInRow * tubeW + (countInRow - 1) * gapX;
+          const startX = (width - rowTotalW) / 2;
+          const rowFrac = rows === 1 ? 0.54 : rows === 2 ? (r === 0 ? 0.34 : 0.75) : (0.24 + r * 0.28);
+          const y = height * rowFrac - tubeH / 2;
+
+          for (let c = 0; c < countInRow; c++) {
+            game.tubeRects[idx] = {
+              x: startX + c * (tubeW + gapX),
+              y,
+              w: tubeW,
+              h: tubeH
+            };
+            idx += 1;
+          }
+        }
+      }
+
+      function resizeCanvas() {
+        const rect = stageWrap.getBoundingClientRect();
+        width = Math.max(260, Math.floor(rect.width));
+        height = Math.max(300, Math.floor(rect.height));
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        layoutTubes();
+        draw(performance.now());
+      }
+
+      function easeInOut(x) {
+        return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+      }
+
+      function getRotatedLip(x, y, w, h, angle, dir) {
+        const cx = x + w / 2;
+        const cy = y + h / 2;
+        const lx = dir * (w * 0.42);
+        const ly = -h / 2 + 2;
+        return {
+          x: cx + lx * Math.cos(angle) - ly * Math.sin(angle),
+          y: cy + lx * Math.sin(angle) + ly * Math.cos(angle)
+        };
+      }
+
+      function drawTube(x, y, w, h, tubeSegments, options = {}) {
+        const {
+          angle = 0,
+          isSelected = false,
+          isComplete = false,
+          isHint = false,
+          extraLiquid = null,
+          waveAmp = 0,
+          tubeIndex = -1,
+          now = 0
+        } = options;
+
+        const radius = w * 0.48;
+        ctx.save();
+        ctx.translate(x + w / 2, y + h / 2);
+        ctx.rotate(angle);
+        ctx.translate(-w / 2, -h / 2);
+
+        if (Math.abs(angle) < 0.05) {
+          ctx.fillStyle = "rgba(0, 0, 0, 0.34)";
+          ctx.beginPath();
+          ctx.ellipse(w / 2, h + 10, w * 0.44, 5, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Clip interior of glass tube
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(3, 6, w - 6, h - 9, [4, 4, radius, radius]);
+        ctx.clip();
+
+        const bgGrad = ctx.createLinearGradient(0, 0, w, 0);
+        bgGrad.addColorStop(0, "rgba(255,255,255,0.07)");
+        bgGrad.addColorStop(0.5, "rgba(15,23,42,0.28)");
+        bgGrad.addColorStop(1, "rgba(255,255,255,0.08)");
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        const segH = (h - 18) / CAPACITY;
+
+        // Gravity-leveled liquid: counter-rotate liquid surface inside tilted tube
+        ctx.save();
+        if (Math.abs(angle) > 0.01) {
+          ctx.translate(w / 2, h / 2);
+          ctx.rotate(-angle * 0.82);
+          ctx.translate(-w / 2, -h / 2);
+        }
+
+        const drawLayer = (index, seg, heightScale = 1, isTopSurface = false) => {
+          const pal = seg.hidden
+            ? { base: "#334155", light: "#64748b", dark: "#1e293b" }
+            : PALETTE[seg.color];
+          if (!pal) return;
+          const layerH = segH * heightScale;
+          const sy = h - 4 - index * segH - layerH;
+          const pad = Math.abs(angle) > 0.01 ? 40 : 0; // wide fill when tilted so corners stay full
+
+          const liqGrad = ctx.createLinearGradient(0, sy, 0, sy + layerH);
+          liqGrad.addColorStop(0, pal.base);
+          liqGrad.addColorStop(1, pal.dark);
+          ctx.fillStyle = liqGrad;
+
+          if (isTopSurface && waveAmp > 0.2) {
+            ctx.beginPath();
+            ctx.moveTo(-pad, sy + layerH + 2);
+            for (let px = -pad; px <= w + pad; px += 4) {
+              const wy = sy + Math.sin(now * 0.018 + px * 0.18) * waveAmp;
+              ctx.lineTo(px, wy);
+            }
+            ctx.lineTo(w + pad, sy + layerH + 2);
+            ctx.closePath();
+            ctx.fill();
+          } else {
+            ctx.fillRect(-pad, sy, w + pad * 2, layerH + 1.5);
+          }
+
+          ctx.fillStyle = pal.light;
+          ctx.globalAlpha = 0.55;
+          ctx.beginPath();
+          ctx.ellipse(w / 2, sy + 1.5, (w + pad) * 0.48, 3, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+
+          if (seg.hidden) {
+            ctx.fillStyle = "#e2e8f0";
+            ctx.font = "bold 14px Inter, sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText("?", w / 2, sy + layerH * 0.65);
+          }
+        };
+
+        const totalLayers = tubeSegments.length + (extraLiquid ? extraLiquid.amount : 0);
+        for (let s = 0; s < tubeSegments.length; s++) {
+          const isTop = !extraLiquid && s === tubeSegments.length - 1;
+          drawLayer(s, tubeSegments[s], 1, isTop);
+        }
+
+        if (extraLiquid && extraLiquid.amount > 0.01) {
+          const whole = Math.floor(extraLiquid.amount);
+          const frac = extraLiquid.amount - whole;
+          for (let k = 0; k < whole; k++) {
+            const isTop = frac <= 0.01 && k === whole - 1;
+            drawLayer(tubeSegments.length + k, { color: extraLiquid.colorIdx, hidden: false }, 1, isTop);
+          }
+          if (frac > 0.01) {
+            drawLayer(tubeSegments.length + whole, { color: extraLiquid.colorIdx, hidden: false }, frac, true);
+          }
+        }
+        ctx.restore(); // end gravity counter-rotation
+
+        if (totalLayers > 0.25) {
+          const topY = h - 4 - totalLayers * segH;
+          ctx.fillStyle = "rgba(255, 255, 255, 0.36)";
+          for (const b of game.bubbles) {
+            if (b.tubeIdx !== tubeIndex) continue;
+            const by = topY + 6 + b.v * Math.max(8, h - 10 - topY);
+            const bx = 6 + b.u * (w - 12) + Math.sin(now * 0.004 + b.v * 8) * 2;
+            ctx.beginPath();
+            ctx.arc(bx, by, b.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        const sheen = ctx.createLinearGradient(0, 0, w, 0);
+        sheen.addColorStop(0.08, "rgba(255,255,255,0.30)");
+        sheen.addColorStop(0.22, "rgba(255,255,255,0.06)");
+        sheen.addColorStop(0.82, "rgba(255,255,255,0.0)");
+        sheen.addColorStop(0.92, "rgba(255,255,255,0.18)");
+        ctx.fillStyle = sheen;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.restore();
+
+        if (isHint) {
+          ctx.shadowColor = "#fbbf24";
+          ctx.shadowBlur = 14 + Math.sin(now * 0.01) * 5;
+        }
+
+        ctx.strokeStyle = isHint
+          ? "#fbbf24"
+          : isSelected
+            ? "#38bdf8"
+            : isComplete
+              ? "#34d399"
+              : "rgba(226, 232, 240, 0.56)";
+        ctx.lineWidth = isHint || isSelected ? 2.8 : 2;
+        ctx.beginPath();
+        ctx.roundRect(0, 0, w, h, [6, 6, radius, radius]);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        const rimGrad = ctx.createLinearGradient(0, -4, 0, 5);
+        rimGrad.addColorStop(0, "rgba(255,255,255,0.48)");
+        rimGrad.addColorStop(1, "rgba(148,163,184,0.22)");
+        ctx.fillStyle = rimGrad;
+        ctx.strokeStyle = isSelected ? "#38bdf8" : "rgba(226, 232, 240, 0.65)";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.roundRect(-4, -4, w + 8, 8, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        if (isComplete && Math.abs(angle) < 0.05) {
+          // Tapered rubber cork wedged into the tube mouth
+          const corkTopW = w * 0.88;
+          const corkBotW = w * 0.68;
+          const corkTopY = -12;
+          const corkBotY = 10;
+          const corkGrad = ctx.createLinearGradient((w - corkTopW) / 2, 0, (w + corkTopW) / 2, 0);
+          corkGrad.addColorStop(0, "#7c2d12");
+          corkGrad.addColorStop(0.35, "#b45309");
+          corkGrad.addColorStop(0.75, "#92400e");
+          corkGrad.addColorStop(1, "#451a03");
+
+          ctx.fillStyle = corkGrad;
+          ctx.strokeStyle = "#fde68a";
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo((w - corkTopW) / 2, corkTopY);
+          ctx.lineTo((w + corkTopW) / 2, corkTopY);
+          ctx.lineTo((w + corkBotW) / 2, corkBotY);
+          ctx.lineTo((w - corkBotW) / 2, corkBotY);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Top rubber cap highlight
+          ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
+          ctx.beginPath();
+          ctx.ellipse(w / 2, corkTopY + 1.5, corkTopW * 0.44, 2.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      // Forward-arcing Bezier stream: shoots out from lip, curves over rim, drops straight down
+      function drawGravityStream(lip, landingX, landingY, pal, baseWidth, dir) {
+        ctx.save();
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+
+        const cp1x = lip.x + dir * 18;
+        const cp1y = lip.y + 4;
+        const cp2x = landingX;
+        const cp2y = lip.y + 26;
+
+        for (let pass = 0; pass < 2; pass++) {
+          ctx.strokeStyle = pass === 0 ? pal.base : pal.light;
+          ctx.lineWidth = pass === 0 ? baseWidth : Math.max(1.5, baseWidth * 0.35);
+          ctx.beginPath();
+          ctx.moveTo(lip.x, lip.y);
+          ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, landingX, landingY);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function draw(now) {
+        ctx.clearRect(0, 0, width, height);
+
+        const a = game.anim;
+        const pourPhase = a ? Math.min(1, a.t / a.duration) : 0;
+
+        for (let i = 0; i < game.tubes.length; i++) {
+          if (a && i === a.fromIdx) continue;
+          const rect = game.tubeRects[i];
+          if (!rect) continue;
+
+          const isSel = i === game.selected;
+          const lift = isSel ? -16 : 0;
+          const isHint = Boolean(game.hintPair && (game.hintPair[0] === i || game.hintPair[1] === i));
+          let extraLiquid = null;
+          let waveAmp = 0;
+
+          if (a && i === a.toIdx) {
+            const fillProg = Math.max(0, Math.min(1, (pourPhase - 0.24) / 0.54));
+            extraLiquid = { colorIdx: a.colorIdx, amount: a.count * fillProg };
+            if (pourPhase >= 0.24 && pourPhase <= 0.82) waveAmp = 3.0;
+          }
+
+          drawTube(rect.x, rect.y + lift, rect.w, rect.h, game.tubes[i], {
+            isSelected: isSel,
+            isComplete: isTubeComplete(game.tubes[i]) && !extraLiquid,
+            isHint,
+            extraLiquid,
+            waveAmp,
+            tubeIndex: i,
+            now
+          });
+        }
+
+        if (a) {
+          const fromRect = game.tubeRects[a.fromIdx];
+          const toRect = game.tubeRects[a.toIdx];
+          let curX = a.startX;
+          let curY = a.startY;
+          let angle = 0;
+          let remAmount = a.count;
+
+          if (pourPhase < 0.24) {
+            const k = easeInOut(pourPhase / 0.24);
+            curX = a.startX + (a.targetX - a.startX) * k;
+            curY = a.startY + (a.targetY - a.startY) * k;
+            angle = a.dir * 0.42 * k;
+          } else if (pourPhase < 0.78) {
+            const k = (pourPhase - 0.24) / 0.54;
+            curX = a.targetX;
+            curY = a.targetY;
+            angle = a.dir * (0.42 + 0.72 * Math.sin(Math.min(1, k * 1.35) * (Math.PI / 2)));
+            remAmount = a.count * (1 - k);
+
+            const lip = getRotatedLip(curX, curY, fromRect.w, fromRect.h, angle, a.dir);
+            const targetSegs = game.tubes[a.toIdx].length + a.count * k;
+            const segH = (toRect.h - 18) / CAPACITY;
+            const landingY = toRect.y + toRect.h - 4 - targetSegs * segH;
+            const landingX = toRect.x + toRect.w / 2;
+
+            const pal = PALETTE[a.colorIdx];
+            drawGravityStream(lip, landingX, landingY, pal, Math.max(5, fromRect.w * 0.14), a.dir);
+          } else {
+            const k = easeInOut((pourPhase - 0.78) / 0.22);
+            curX = a.targetX + (a.startX - a.targetX) * k;
+            curY = a.targetY + (a.startY - a.targetY) * k;
+            angle = a.dir * 1.14 * (1 - k);
+            remAmount = 0;
+          }
+
+          drawTube(curX, curY, fromRect.w, fromRect.h, game.tubes[a.fromIdx], {
+            angle,
+            extraLiquid: remAmount > 0.01 ? { colorIdx: a.colorIdx, amount: remAmount } : null,
+            tubeIndex: a.fromIdx,
+            now
+          });
+        }
+
+        for (const p of game.particles) {
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      let lastT = 0;
+      let rafId = null;
+      function tick(ts) {
+        const dt = Math.min(0.05, (ts - lastT) / 1000 || 0);
+        lastT = ts;
+
+        for (const b of game.bubbles) {
+          b.v -= b.speed * dt;
+          if (b.v < 0) {
+            b.v = 1;
+            b.u = 0.2 + Math.random() * 0.6;
+          }
+        }
+
+        if (game.anim) {
+          game.anim.t += dt;
+          const p = game.anim.t / game.anim.duration;
+          if (p >= 0.24 && p <= 0.78) {
+            game.anim.splashTimer -= dt;
+            if (game.anim.splashTimer <= 0) {
+              game.anim.splashTimer = 0.065;
+              const tr = game.tubeRects[game.anim.toIdx];
+              const col = PALETTE[game.anim.colorIdx];
+              if (tr && col) {
+                const segH = (tr.h - 18) / CAPACITY;
+                const fill = game.tubes[game.anim.toIdx].length + game.anim.count * ((p - 0.24) / 0.54);
+                const surfY = tr.y + tr.h - 4 - fill * segH;
+                spawnParticles(tr.x + tr.w / 2, surfY, col.light, 2);
+              }
+            }
+          }
+          if (game.anim.t >= game.anim.duration) {
+            finalizePour();
+          }
+        }
+
+        for (let i = game.particles.length - 1; i >= 0; i--) {
+          const p = game.particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 240 * dt;
+          p.life -= dt;
+          if (p.life <= 0) game.particles.splice(i, 1);
+        }
+
+        draw(ts);
+        rafId = requestAnimationFrame(tick);
+      }
+
+      /* =====================================================================
+         6. INPUT & BUTTON WIRING
+         ===================================================================== */
+      canvas.addEventListener("pointerdown", (e) => {
+        Sound.unlock();
+        if (game.screen !== "play" || game.won || game.anim) return;
+
+        const rect = canvas.getBoundingClientRect();
+        const px = e.clientX - rect.left;
+        const py = e.clientY - rect.top;
+
+        let hit = -1;
+        for (let i = 0; i < game.tubeRects.length; i++) {
+          const r = game.tubeRects[i];
+          if (px >= r.x - 6 && px <= r.x + r.w + 6 && py >= r.y - 24 && py <= r.y + r.h + 10) {
+            hit = i;
+            break;
+          }
+        }
+        if (hit === -1) {
+          game.selected = -1;
+          return;
+        }
+
+        if (game.selected === -1) {
+          if (game.tubes[hit].length > 0 && !isTubeComplete(game.tubes[hit])) {
+            game.selected = hit;
+            Sound.select();
+          }
+        } else if (game.selected === hit) {
+          game.selected = -1;
+        } else {
+          startPourAnimation(game.selected, hit);
+          game.selected = -1;
+        }
+      });
+
+      function toggleSound() {
+        const muted = Sound.toggleMute();
+        const icon = muted ? "\u{1F507}" : "\u{1F50A}";
+        muteBtn.classList.toggle("muted", muted);
+        homeMuteBtn.classList.toggle("muted", muted);
+        muteBtn.textContent = icon;
+        homeMuteBtn.textContent = icon;
+      }
+
+      homePlayBtn.addEventListener("click", enterGame);
+      homeBtn.addEventListener("click", showHome);
+      homeMuteBtn.addEventListener("click", toggleSound);
+      muteBtn.addEventListener("click", toggleSound);
+      undoBtn.addEventListener("click", undoMove);
+      hintBtn.addEventListener("click", useHint);
+      shuffleBtn.addEventListener("click", useShuffle);
+      restartBtn.addEventListener("click", restartLevel);
+
+      extraTubeBtn.addEventListener("click", () => {
+        if (game.usedExtraTube || game.won || game.anim) return;
+        triggerAd("reward", (success) => {
+          if (success) {
+            game.usedExtraTube = true;
+            game.tubes.push([]);
+            persistSave();
+            layoutTubes();
+            initBubbles();
+            syncHud();
+            Sound.tubeDone();
+            setStatus("+1 empty tube added!");
+          }
+        });
+      });
+
+      doubleRewardBtn.addEventListener("click", () => {
+        if (game.doubledWin) return;
+        triggerAd("reward", (success) => {
+          if (success) {
+            const base = game.lastEarned || 25;
+            game.doubledWin = true;
+            game.coins += base;
+            persistSave();
+            syncHud();
+            winCoinsChip.textContent = `+${base * 2} Coins (2x Bonus!)`;
+            doubleRewardBtn.disabled = true;
+            Sound.win();
+          }
+        });
+      });
+
+      nextLevelBtn.addEventListener("click", () => {
+        triggerAd("interstitial", () => {
+          loadLevel(game.level + 1);
+        });
+      });
+
+      window.addEventListener("resize", resizeCanvas);
+      window.addEventListener("load", () => {
+        if (rafId) cancelAnimationFrame(rafId);
+        if (game.tubes.length === 0) {
+          loadLevel(game.level);
+        } else {
+          layoutTubes();
+          initBubbles();
+        }
+        resizeCanvas();
+        syncHud();
+        lastT = performance.now();
+        rafId = requestAnimationFrame(tick);
+      });
+    })();
+  </script>
+</body>
+</html>
